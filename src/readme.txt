@@ -201,7 +201,7 @@ Yes. The ZIP contains `wp-config.php` and the database dump, including password 
 
 == Limitations ==
 
-These limits are known and accepted for version 0.2.0:
+These limits are known and accepted for the current version:
 
 * **Database size.** Tested with a table of 150,000 rows: a 37.8 MB dump and a 42 MB archive in 8 seconds, with a peak of 42 MB of memory under a 128 MB limit. The dump is written to disk in chunks of 500 rows and the restore reads it back in 64 KB blocks, so memory stays flat. The remaining limit is time, not memory (see below).
 * **Request time.** Manual and scheduled backups run inside a request. A small site takes about 9 seconds; the 150,000-row test took 8 seconds to back up and 19 seconds to restore. Under Apache the default limit is 30 seconds, so a database several times larger than the test will hit the timeout. There is no background processing yet.
