@@ -109,7 +109,7 @@ step '2. Create the backup'
 if OUTPUT=$(run_helper backup 2>&1); then
 	BASE=$(printf '%s\n' "$OUTPUT" | awk -F= '/^BACKUP_BASE=/ { print $2 }' | tail -n 1)
 
-	if [ -z "$BASE" ] || ! [[ "$BASE" =~ ^salvocofre-[0-9]{8}-[0-9]{6}(-[0-9]{1,2})?$ ]]; then
+	if [ -z "$BASE" ] || ! [[ "$BASE" =~ ^salvocofre-[0-9]{8}-[0-9]{6}(-[0-9]{1,2}|-[0-9a-f]{16,32})?$ ]]; then
 		fail 'the helper did not report a valid backup base name.' "$OUTPUT"
 	fi
 

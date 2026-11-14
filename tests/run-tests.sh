@@ -14,7 +14,6 @@ SRC="$ROOT/src"
 WP="${WP_CONTAINER:-salvocofre-wordpress-1}"
 DB="${DB_CONTAINER:-salvocofre-db-1}"
 TESTS_REMOTE="/tmp/salvocofre-tests"
-SQL_DIR_REMOTE="/var/www/html/wp-content/salvocofre-backups"
 SQL_LOCAL="/tmp/salvocofre-ci.sql"
 FAILED=0
 
@@ -50,8 +49,11 @@ docker exec -u www-data "$WP" php "$TESTS_REMOTE/test-limits.php" || FAILED=1
 docker exec -u www-data "$WP" php "$TESTS_REMOTE/test-restore.php" || FAILED=1
 docker exec -u www-data "$WP" php "$TESTS_REMOTE/test-cron.php" || FAILED=1
 docker exec -u www-data "$WP" php "$TESTS_REMOTE/test-settings.php" || FAILED=1
+docker exec -u www-data "$WP" php "$TESTS_REMOTE/test-security.php" || FAILED=1
 
 step "Round-trip import"
+# The backup directory name is random since 0.2.2: ask WordPress for it.
+SQL_DIR_REMOTE=$(docker exec -u www-data "$WP" php -r 'require "/var/www/html/wp-load.php"; echo salvocofre_backup_dir();')
 # Newest sets first; retry if a test removed the file between listing and copying.
 SQL_REMOTE=""
 COPIED=0
@@ -71,7 +73,7 @@ if [ "$COPIED" -eq 1 ]; then
 	if docker exec -i "$DB" mariadb -uroot -p"$DB_ROOT_PASSWORD" teste_ci <"$SQL_LOCAL" 2>/tmp/salvocofre-import.err; then
 		printf '  ok   dump imported without errors\n'
 	else
-		printf '  FAIL import error: %s\n' "$(head -1 /tmp/salvocofre-import.err)"
+		printf '  FAIL import error: %s\n' "$(head -c 300 /tmp/salvocofre-import.err | tr "\n" " ")"
 		FAILED=1
 	fi
 

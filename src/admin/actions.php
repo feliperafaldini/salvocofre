@@ -183,7 +183,9 @@ function salvocofre_create_backup_now( $base = '' ) {
 }
 
 /**
- * Builds a base name from the site time zone, resolving same-second collisions.
+ * Builds a base name from the site time zone plus a random suffix.
+ *
+ * The suffix makes the name impossible to guess from the time of the run.
  *
  * @return string|WP_Error
  */
@@ -194,23 +196,23 @@ function salvocofre_generate_backup_base() {
 		return new WP_Error( 'salvocofre_date_failed', __( 'Could not read the current time.', 'salvocofre' ) );
 	}
 
-	$base = 'salvocofre-' . $timestamp;
+	for ( $attempt = 0; $attempt < 3; $attempt++ ) {
+		$suffix = salvocofre_random_hex( 8 );
 
-	if ( ! salvocofre_backup_base_exists( $base ) ) {
-		return $base;
-	}
+		if ( is_wp_error( $suffix ) ) {
+			return $suffix;
+		}
 
-	for ( $suffix = 2; $suffix <= 9; $suffix++ ) {
-		$candidate = $base . '-' . $suffix;
+		$candidate = 'salvocofre-' . $timestamp . '-' . $suffix;
 
-		if ( ! salvocofre_backup_base_exists( $candidate ) ) {
+		if ( salvocofre_is_valid_backup_name( $candidate ) && ! salvocofre_backup_base_exists( $candidate ) ) {
 			return $candidate;
 		}
 	}
 
 	return new WP_Error(
 		'salvocofre_name_exhausted',
-		__( 'Could not find an unused backup name for this second. Try again in a moment.', 'salvocofre' )
+		__( 'Could not find an unused backup name. Try again in a moment.', 'salvocofre' )
 	);
 }
 
@@ -387,10 +389,12 @@ function salvocofre_create_zip( $sql_path, $zip_path ) {
 	}
 
 	$root = rtrim( ABSPATH, '/\\' );
-	$skip = array(
-		SALVOCOFRE_BACKUP_DIR,
-		$root . '/wp-content/cache',
-		$root . '/wp-content/upgrade',
+	$skip = array_merge(
+		salvocofre_backup_dirs(),
+		array(
+			$root . '/wp-content/cache',
+			$root . '/wp-content/upgrade',
+		)
 	);
 
 	/**

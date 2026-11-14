@@ -297,13 +297,43 @@ function salvocofre_render_frequency_field() {
  * @return void
  */
 function salvocofre_render_storage_section() {
-	$description = __(
-		'Backups are stored in the site content directory and are not reachable from the web.',
-		'salvocofre'
-	);
-	$retention   = __( 'The retention limit below is applied after every automatic backup.', 'salvocofre' );
+	$retention = __( 'The retention limit below is applied after every automatic backup.', 'salvocofre' );
 
-	printf( '<p>%s %s</p>', esc_html( $description ), esc_html( $retention ) );
+	printf(
+		'<p>%s %s</p>',
+		esc_html(
+			sprintf(
+				/* translators: %s: directory path. */
+				__( 'Backups are stored in %s.', 'salvocofre' ),
+				salvocofre_backup_dir()
+			)
+		),
+		esc_html( $retention )
+	);
+
+	if ( ! salvocofre_backup_dir_is_custom() ) {
+		printf(
+			'<p class="description">%s</p>',
+			esc_html__( 'To keep backups outside the web root, define SALVOCOFRE_BACKUP_DIR in wp-config.php with an absolute path.', 'salvocofre' )
+		);
+	}
+
+	$status = salvocofre_get_exposure_status();
+
+	if ( null === $status ) {
+		return;
+	}
+
+	$messages = array(
+		'protected'  => __( 'Last web access check: the backup directory is not served publicly.', 'salvocofre' ),
+		'not_public' => __( 'Last web access check: the backup directory is outside the web root.', 'salvocofre' ),
+		'exposed'    => __( 'Last web access check: the backup directory is served publicly. See the warning at the top of this page.', 'salvocofre' ),
+		'unknown'    => __( 'Last web access check: the site could not request its own backup directory, so public access could not be ruled out. Details are in the debug log.', 'salvocofre' ),
+	);
+
+	if ( isset( $messages[ $status['status'] ] ) ) {
+		printf( '<p class="description">%s</p>', esc_html( $messages[ $status['status'] ] ) );
+	}
 }
 
 /**

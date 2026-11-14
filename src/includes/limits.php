@@ -131,7 +131,7 @@ function salvocofre_estimate_site_bytes() {
 	}
 
 	$root = rtrim( ABSPATH, '/\\' );
-	$skip = array( salvocofre_backup_dir(), $root . '/wp-content/cache', $root . '/wp-content/upgrade' );
+	$skip = array_merge( salvocofre_backup_dirs(), array( $root . '/wp-content/cache', $root . '/wp-content/upgrade' ) );
 
 	/** This filter is documented in admin/actions.php */
 	$skip = (array) apply_filters( 'salvocofre_backup_excluded_paths', $skip, $root );

@@ -173,7 +173,7 @@ $salvocofre_invalid_names = array(
 	'salvocofre-2026-153000'                             => 'a short date',
 	''                                                 => 'an empty string',
 	'/var/www/html/salvocofre-20261024-153000'           => 'an absolute path',
-	'salvocofre-20261024-153000-' . str_repeat( '9', 20 ) => 'a name longer than 40 characters',
+	'salvocofre-20261024-153000-' . str_repeat( 'a', 40 ) => 'an over-long random suffix',
 	'salvocofre-20261024-153000.zip'                     => 'a file extension',
 );
 

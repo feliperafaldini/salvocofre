@@ -27,9 +27,9 @@ if ( ! defined( 'SALVOCOFRE_DIR' ) ) {
 	define( 'SALVOCOFRE_DIR', __DIR__ );
 }
 
-if ( ! defined( 'SALVOCOFRE_BACKUP_DIR' ) ) {
-	define( 'SALVOCOFRE_BACKUP_DIR', WP_CONTENT_DIR . '/salvocofre-backups' );
-}
+// SALVOCOFRE_BACKUP_DIR may be defined in wp-config.php with an absolute path
+// (ideally outside the web root). Without it, backups go to a directory with a
+// random name inside wp-content; see salvocofre_backup_dir().
 
 if ( ! defined( 'SALVOCOFRE_RETENTION_DEFAULT' ) ) {
 	define( 'SALVOCOFRE_RETENTION_DEFAULT', 5 );
@@ -41,6 +41,7 @@ require_once SALVOCOFRE_DIR . '/includes/notifications.php';
 require_once SALVOCOFRE_DIR . '/includes/restore.php';
 require_once SALVOCOFRE_DIR . '/includes/cron.php';
 require_once SALVOCOFRE_DIR . '/includes/dump.php';
+require_once SALVOCOFRE_DIR . '/includes/exposure.php';
 require_once SALVOCOFRE_DIR . '/admin/setup.php';
 require_once SALVOCOFRE_DIR . '/admin/format.php';
 require_once SALVOCOFRE_DIR . '/admin/partials.php';

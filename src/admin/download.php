@@ -47,10 +47,19 @@ function salvocofre_handle_download_backup() {
 		wp_die( '', 404 );
 	}
 
-	$real     = realpath( $path );
-	$real_dir = realpath( salvocofre_backup_dir() );
+	$real    = realpath( $path );
+	$allowed = false;
 
-	if ( false === $real || false === $real_dir || ! str_starts_with( $real, $real_dir . DIRECTORY_SEPARATOR ) ) {
+	foreach ( salvocofre_backup_dirs() as $directory ) {
+		$real_dir = realpath( $directory );
+
+		if ( false !== $real && false !== $real_dir && str_starts_with( $real, $real_dir . DIRECTORY_SEPARATOR ) ) {
+			$allowed = true;
+			break;
+		}
+	}
+
+	if ( ! $allowed ) {
 		wp_die( '', 403 );
 	}
 
