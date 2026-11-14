@@ -5,14 +5,15 @@ Onde cada parte do plugin mora. Só `src/` entra no pacote publicado.
 ## Plugin (`src/`)
 
 - `src/` — código do plugin (é o que sobe para o diretório oficial).
-  - `src/salvocofre.php` — cabeçalho, constantes (`SALVOCOFRE_VERSION`, `SALVOCOFRE_BACKUP_DIR`, `SALVOCOFRE_RETENTION_DEFAULT`) e mapa de `require_once`.
-  - `src/includes/storage.php` — nomes, caminhos, listagem, exclusão, retenção e escrita atômica.
+  - `src/salvocofre.php` — cabeçalho, constantes (`SALVOCOFRE_VERSION`, `SALVOCOFRE_RETENTION_DEFAULT`; `SALVOCOFRE_BACKUP_DIR` é opcional, definida no `wp-config.php`) e mapa de `require_once`.
+  - `src/includes/storage.php` — resolução do diretório de backups, nomes, caminhos, listagem, exclusão, retenção e escrita atômica.
   - `src/includes/limits.php` — estimativas de banco e de arquivos do site, e checagens de memória, disco e tempo.
   - `src/includes/dump.php` — escritor do dump em streaming.
+  - `src/includes/exposure.php` — verificação de acesso público ao diretório de backups e seus avisos.
   - `src/includes/notifications.php` — montagem e envio do e-mail de status.
   - `src/includes/restore.php` — parser incremental de SQL, allowlist, execução do dump, extração validada do ZIP e limpeza do diretório temporário.
   - `src/includes/cron.php` — evento agendado, frequências, lock, execução e registro do último resultado.
-  - `src/admin/setup.php` — cria e protege o diretório de backups.
+  - `src/admin/setup.php` — cria e protege o diretório de backups, roda o upgrade por versão e migra os conjuntos do diretório da 0.2.1.
   - `src/admin/menu.php` — menu **Salvocofre**, hook da página e carregamento do JS.
   - `src/admin/actions.php` — handler do backup manual e as funções de caminho, ZIP e orquestração.
   - `src/admin/backups-page.php` — página **Backups**, tabela, estado vazio e avisos.

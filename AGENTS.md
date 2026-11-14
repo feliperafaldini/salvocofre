@@ -48,7 +48,7 @@
 
 - **Memória**: o dump é gravado em disco em blocos de 500 linhas e a restauração lê o arquivo em blocos de 64 KB, então o uso de memória fica estável. Medição: dump de 37,8 MB com pico de 42 MB sob `memory_limit` 128M.
 - **Timeout**: sob Apache o limite é 30 s; o backup local leva ~9 s. Sites grandes precisam de execução em background (WP-Cron + lock).
-- **nginx**: a proteção do diretório depende de `.htaccess`; em nginx é preciso regra no servidor ou mover o diretório para fora do webroot.
+- **nginx**: `.htaccess` e `web.config` são ignorados; nomes aleatórios e a verificação de exposição (`includes/exposure.php`) mitigam e avisam, mas a correção é regra no servidor ou `SALVOCOFRE_BACKUP_DIR` fora do webroot.
 - **Multisite**: `SHOW TABLES` inclui todas as tabelas da rede num dump único.
 - **Views, triggers, procedures, events** não entram no dump.
 

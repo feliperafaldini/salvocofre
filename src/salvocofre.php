@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Salvocofre Backup
  * Description:       Creates a backup of the WordPress database and files as a single ZIP archive.
- * Version:           0.2.1
+ * Version:           0.2.2
  * Requires at least: 6.2
  * Requires PHP:      8.0
  * Author:            Felipe Albino
@@ -20,7 +20,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 if ( ! defined( 'SALVOCOFRE_VERSION' ) ) {
-	define( 'SALVOCOFRE_VERSION', '0.2.1' );
+	define( 'SALVOCOFRE_VERSION', '0.2.2' );
 }
 
 if ( ! defined( 'SALVOCOFRE_DIR' ) ) {

@@ -6,7 +6,7 @@ Este repositório contém o plugin e o ambiente local de desenvolvimento. Apenas
 
 English version: [README.md](README.md).
 
-## Estado atual (0.2.1)
+## Estado atual (0.2.2)
 
 O que funciona hoje:
 
@@ -25,7 +25,8 @@ O que funciona hoje:
 - Tela **Configurações > Salvocofre Backup** com o estado do agendamento (última execução, resultado, próxima execução), frequência e retenção.
 - Checagem prévia de memória, espaço em disco e tempo de execução antes de iniciar o dump.
 - E-mail de status para backups manuais: falha quando o endereço do administrador é válido, sucesso apenas com a opção `salvocofre_email_on_success` ligada.
-- Diretório `wp-content/salvocofre-backups/` criado na ativação e protegido por `.htaccess` e `index.php`.
+- Diretório `wp-content/salvocofre-backups-<aleatório>/` (ou `SALVOCOFRE_BACKUP_DIR`, caminho absoluto no `wp-config.php`), criado na ativação e na atualização e protegido por `.htaccess`, `web.config`, `index.php` e `index.html`. Nomes de backup levam sufixo aleatório de 16 caracteres hexadecimais. Conjuntos da 0.2.1 são migrados na atualização.
+- Verificação diária de acesso público ao diretório, com aviso que traz a regra de nginx do diretório real.
 - Desinstalação que remove todas as opções do plugin e o transient do lock; os backups só são apagados com `salvocofre_delete_backups_on_uninstall` ligado.
 
 O que ainda **não** existe: suporte a multisite, restauração dos arquivos do site pela interface, processamento em background para site grande e inclusão de views, triggers, procedures e events no dump. Também não há campos nas telas para `salvocofre_email_on_success` e `salvocofre_delete_backups_on_uninstall`; as duas opções precisam ser definidas por código ou pela tabela de options.
@@ -42,7 +43,7 @@ O que ainda **não** existe: suporte a multisite, restauração dos arquivos do 
 - WP-Cron com tráfego no site ou um cron do sistema chamando `wp-cron.php` para os backups agendados rodarem no horário.
 - Instalação single-site; multisite não é suportado.
 
-**Status:** 0.2.1, em desenvolvimento. Ainda não publicado no diretório de plugins do WordPress.org.
+**Status:** 0.2.2. Publicado no diretório de plugins do WordPress.org.
 
 ## Instalação
 
@@ -133,7 +134,7 @@ Um add-on de destino remoto, alerta ou restauração de arquivos se pendura em `
 - **Tamanho do banco**: o maior cenário medido tem 150.000 linhas, 37,8 MB de dump e 42 MB de ZIP, gerados em 8 segundos com pico de 42 MB de memória sob limite de 128 MB. A memória é constante porque o dump é gravado em streaming; o limite que resta é tempo.
 - **Timeout**: o backup roda na requisição do admin ou do WP-Cron. O cenário de 150.000 linhas levou 8 segundos para backup e 19,3 segundos para restauração; sob Apache o limite padrão é 30 segundos. Bancos várias vezes maiores precisam de processamento em background, que ainda não existe.
 - **WP-Cron depende de tráfego**: o backup agendado só começa quando o site recebe uma requisição ou quando `wp-cron.php` é chamado por um cron do sistema. Site sem visitas atrasa o agendamento.
-- **nginx**: a proteção do diretório depende de `.htaccess`. Em nginx é preciso uma regra própria no servidor ou definir `SALVOCOFRE_BACKUP_DIR` para um diretório fora do webroot.
+- **nginx**: `.htaccess` e `web.config` são ignorados. Os nomes de diretório e arquivo são aleatórios e a verificação avisa quando o diretório é servido, mas a correção é uma regra no servidor ou `SALVOCOFRE_BACKUP_DIR` fora do webroot.
 - **Multisite**: não suportado. Num multisite o dump inclui todas as tabelas da rede e todos os arquivos da instalação, sem separação por site.
 - **Restauração**: cobre apenas o banco; os arquivos do site não são restaurados. Uma falha no meio do dump pode deixar o banco parcialmente restaurado. Só conjuntos com ZIP não vazio podem ser restaurados pela tela, e o diretório temporário precisa ficar fora do webroot.
 - **Retenção durante a restauração**: a rotina não apaga o backup usado, mas o backup de segurança também passa pela retenção; um conjunto fora do limite pode ser removido nesse momento.

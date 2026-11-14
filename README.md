@@ -6,7 +6,7 @@ This repository holds the plugin and the local development environment. Only the
 
 Versão em português: [README.pt-BR.md](README.pt-BR.md).
 
-**Status:** 0.2.1, in development. Not published in the WordPress.org plugin directory yet.
+**Status:** 0.2.2. Published in the WordPress.org plugin directory.
 
 ## Install
 
@@ -30,7 +30,7 @@ The scope is deliberately narrow. It has no remote destination, no incremental b
 
 File-by-file map of `src/`, `tests/`, `bin/` and the build inputs: [docs/layout.md](docs/layout.md).
 
-## Current state (0.2.1)
+## Current state (0.2.2)
 
 What works today:
 
@@ -49,7 +49,8 @@ What works today:
 - **Settings > Salvocofre Backup** screen with the schedule status (last run, result, next run), frequency and retention.
 - Pre-flight checks for memory, disk space and estimated run time before the dump starts.
 - Status e-mail for manual backups: failures whenever the administrator address is valid, success only with the `salvocofre_email_on_success` option enabled.
-- `wp-content/salvocofre-backups/` directory created on activation and protected with `.htaccess` and `index.php`.
+- Backup directory `wp-content/salvocofre-backups-<random>/` (or `SALVOCOFRE_BACKUP_DIR`, an absolute path in `wp-config.php`), created on activation and update and protected with `.htaccess`, `web.config`, `index.php` and `index.html`. Backup names carry a 16 hex character random suffix. Sets from 0.2.1 are migrated on update.
+- Daily public access self-check of the backup directory, with a warning that gives the nginx rule for the actual directory.
 - Uninstall removes every plugin option and the lock transient; backups are only deleted when `salvocofre_delete_backups_on_uninstall` is enabled.
 
 What does **not** exist yet: multisite support, restoring site files from the admin, background processing for large sites, and dumping views, triggers, procedures or events. There are also no fields in the screens for `salvocofre_email_on_success` and `salvocofre_delete_backups_on_uninstall`; both options have to be set in code or in the options table.
@@ -133,7 +134,7 @@ Writing a remote destination, an alert or a files-restore add-on means hooking `
 - **Database size**: the largest measured case has 150,000 rows, a 37.8 MB dump and a 42 MB ZIP, produced in 8 seconds with a 42 MB memory peak under a 128 MB limit. Memory stays flat because the dump is streamed; the remaining limit is time.
 - **Timeout**: the backup runs inside the admin or WP-Cron request. The 150,000-row case took 8 seconds to back up and 19.3 seconds to restore; under Apache the default limit is 30 seconds. Databases several times larger need background processing, which does not exist yet.
 - **WP-Cron depends on traffic**: a scheduled backup only starts when the site receives a request or when `wp-cron.php` is called by a system cron. A site without visits delays the schedule.
-- **nginx**: directory protection relies on `.htaccess`. On nginx you need your own server rule, or define `SALVOCOFRE_BACKUP_DIR` to a directory outside the web root.
+- **nginx**: `.htaccess` and `web.config` are ignored. The directory and file names are random and the self-check warns when the directory is served, but the fix is a server rule or `SALVOCOFRE_BACKUP_DIR` outside the web root.
 - **Multisite**: not supported. On a multisite the dump includes every table in the network and every file in the installation, with no per-site separation.
 - **Restore**: only the database is restored; site files are not. A failure halfway through the dump can leave the database partially restored. Only sets with a non-empty ZIP can be restored from the screen, and the temporary directory must be outside the web root.
 - **Retention during a restore**: the routine does not delete the backup being restored, but the safety backup also counts toward retention; a set beyond the limit can be removed at that moment.

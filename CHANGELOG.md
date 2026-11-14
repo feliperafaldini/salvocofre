@@ -17,6 +17,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 None of these has a version or a date.
 
+## [0.2.2] - 2026-11-13
+
+### Security
+
+- Security hardening: unguessable backup names and directory, IIS rule, public-exposure check.
+- New backup names end with 16 random hexadecimal characters (`salvocofre-YYYYMMDD-HHMMSS-<random>`). Older names are still listed, restored, downloaded, deleted and pruned.
+- The default backup directory is `wp-content/salvocofre-backups-<random>/`, with the random part generated once and stored in the non-autoloaded `salvocofre_backup_dir_name` option. Sets in `wp-content/salvocofre-backups/` are moved there on activation or update; files that cannot be moved stay in place, remain usable and are reported in a notice.
+- `web.config` (IIS) and `index.html` are written to the backup directory next to `.htaccess` (Apache 2.2 and 2.4) and `index.php`.
+- Public access self-check: a test file with random content is requested from the site's own URL and deleted; when it is served, the plugin screens show a persistent warning with the nginx rule for the actual directory and the `SALVOCOFRE_BACKUP_DIR` alternative. The result is cached for a day and refreshed after updates and settings saves.
+- Backup names from requests are validated with an anchored pattern that also rejects a trailing newline.
+- `SALVOCOFRE_BACKUP_DIR` is documented as the way to keep backups outside the web root; with it set, the old directory is not read or migrated.
+
 ## [0.2.1] - 2026-11-10
 
 ### Changed

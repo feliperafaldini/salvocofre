@@ -4,7 +4,7 @@ Tags: backup, database, restore, schedule, zip
 Requires at least: 6.2
 Tested up to: 7.1
 Requires PHP: 8.0
-Stable tag: 0.2.1
+Stable tag: 0.2.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -14,12 +14,12 @@ Creates timestamped ZIP backups of the database and site files, restores the dat
 
 Salvocofre Backup creates a ZIP archive with the site files and a SQL dump of the database, keeps the previous backups under a retention limit, and can restore the database from any complete archive. It works on a single WordPress installation; multisite is not supported.
 
-Each backup is a set of two files in `wp-content/salvocofre-backups/`:
+Each backup is a set of two files in the backup directory (see below):
 
-* `salvocofre-YYYYMMDD-HHMMSS.zip` — the SQL dump plus every readable file in the WordPress installation.
-* `salvocofre-YYYYMMDD-HHMMSS.sql` — the same database dump on its own.
+* `salvocofre-YYYYMMDD-HHMMSS-<random>.zip` — the SQL dump plus every readable file in the WordPress installation.
+* `salvocofre-YYYYMMDD-HHMMSS-<random>.sql` — the same database dump on its own.
 
-Names use the site time zone and are never reused: if two runs start in the same second, the second one gets a `-2` suffix. A new backup never overwrites an older one; old sets are removed only by the retention limit or by hand.
+Names use the site time zone followed by 16 random hexadecimal characters, so they cannot be guessed from the time of the backup. Sets created before 0.2.2 keep their original names and are still listed, restored and removed by retention. A new backup never overwrites an older one; old sets are removed only by the retention limit or by hand.
 
 **The database dump**
 
@@ -93,7 +93,17 @@ A backup that would exceed a known limit is stopped with an explanatory error be
 
 **The backup directory**
 
-The plugin creates `wp-content/salvocofre-backups/` on activation and on every admin request if it is missing. The directory receives an `.htaccess` file that denies direct access and an empty `index.php`. Define `SALVOCOFRE_BACKUP_DIR` in `wp-config.php` before the plugin loads to use another absolute path.
+By default the plugin creates `wp-content/salvocofre-backups-<random>/`, where `<random>` is 32 hexadecimal characters generated once and stored in the `salvocofre_backup_dir_name` option. The directory is created on activation, on update and on every admin request if it is missing. It receives an `.htaccess` file (Apache 2.2 and 2.4), a `web.config` file (IIS), and empty `index.php` and `index.html` files.
+
+Backups from 0.2.1 and earlier, in `wp-content/salvocofre-backups/`, are moved into the new directory on update. If a file cannot be moved it stays where it is, is still listed and usable, and a notice on the plugin screens names the files to move by hand.
+
+To keep backups outside the web root, define the directory in `wp-config.php` with an absolute path that the web server user can write to:
+
+`define( 'SALVOCOFRE_BACKUP_DIR', '/home/example/salvocofre-backups' );`
+
+**Public access check**
+
+Once a day, when one of the plugin screens is opened, and after updates and settings changes, the plugin writes a small test file with random content into the backup directory, requests its public URL from your own site and deletes it. If the web server returns the file, every plugin screen shows a warning with the nginx rule for the actual directory and the `SALVOCOFRE_BACKUP_DIR` alternative. If the request fails, the settings screen says that public access could not be ruled out.
 
 Downloads do not rely on direct access to that directory: they are served by `admin-post.php` after the capability and nonce checks.
 
@@ -108,7 +118,7 @@ Deactivation removes the scheduled event and any run lock; the backups are left 
 == Installation ==
 
 1. Upload the `salvocofre` directory to `/wp-content/plugins/`, or install `salvocofre-<version>.zip` through **Plugins > Add New > Upload Plugin**. The `salvocofre.zip` archive, with the plugin files at its root, is meant for SVN trunk and is not the file the upload screen expects.
-2. Activate the plugin on the **Plugins** screen. Activation creates and protects `wp-content/salvocofre-backups/` and schedules the first automatic backup.
+2. Activate the plugin on the **Plugins** screen. Activation creates and protects the backup directory and schedules the first automatic backup.
 3. Open the **Dashboard** or the **Salvocofre** menu to create a backup. The **Backups** screen lists, downloads and deletes backup sets.
 4. Open **Settings > Salvocofre Backup** to enable or disable automatic backups, choose the frequency and set the retention limit.
 5. Use **Tools > Salvocofre Restore** to restore the database from a complete `.zip` backup.
@@ -119,11 +129,11 @@ The web server user must be able to write to `wp-content/`. For backups, the dat
 
 = Where are the backup files stored? =
 
-In `wp-content/salvocofre-backups/` by default. The directory is created by the plugin and protected with `.htaccess` on Apache. Define `SALVOCOFRE_BACKUP_DIR` in `wp-config.php` to use another absolute path.
+In `wp-content/salvocofre-backups-<random>/` by default; **Settings > Salvocofre Backup** shows the full path. The directory is created by the plugin and protected with `.htaccess` (Apache) and `web.config` (IIS). Define `SALVOCOFRE_BACKUP_DIR` in `wp-config.php` to use another absolute path, preferably outside the web root.
 
 = Does the plugin send any data outside my site? =
 
-No. It makes no HTTP requests, sends no telemetry and does not contact WordPress.org or any other service. The only outgoing message is the status e-mail, delivered through your own site's mail configuration to the administrator address. Backups, settings and logs stay on your server.
+No. It sends no telemetry and does not contact WordPress.org or any other service. The only HTTP request it makes is the public access check, sent from your site to a test file in its own backup directory. The only outgoing message is the status e-mail, delivered through your own site's mail configuration to the administrator address. Backups, settings and logs stay on your server.
 
 = How many backups are kept? =
 
@@ -135,7 +145,7 @@ No. Every run creates a new timestamped set. Sets beyond the retention limit are
 
 = Can visitors download the backup? =
 
-On Apache the `.htaccess` file denies all requests to the directory. On nginx `.htaccess` is ignored: add a server rule such as `location ~* /wp-content/salvocofre-backups/ { deny all; }`, or define `SALVOCOFRE_BACKUP_DIR` in `wp-config.php` to a directory outside the web root. The admin download links require a logged-in user with the backup capability and a valid nonce.
+On Apache the `.htaccess` file denies all requests to the directory, and on IIS `web.config` does the same. On nginx both are ignored: add a server rule such as `location ~* /wp-content/salvocofre-backups { deny all; }` (the warning on the plugin screens shows the rule for the actual directory), or define `SALVOCOFRE_BACKUP_DIR` in `wp-config.php` to a directory outside the web root. Directory and file names contain random parts and are never listed by the server, and the plugin checks once a day whether the directory is reachable from the web. The admin download links require a logged-in user with the backup capability and a valid nonce.
 
 = Does the plugin work on multisite? =
 
@@ -206,7 +216,7 @@ These limits are known and accepted for the current version:
 * **Database size.** Tested with a table of 150,000 rows: a 37.8 MB dump and a 42 MB archive in 8 seconds, with a peak of 42 MB of memory under a 128 MB limit. The dump is written to disk in chunks of 500 rows and the restore reads it back in 64 KB blocks, so memory stays flat. The remaining limit is time, not memory (see below).
 * **Request time.** Manual and scheduled backups run inside a request. A small site takes about 9 seconds; the 150,000-row test took 8 seconds to back up and 19 seconds to restore. Under Apache the default limit is 30 seconds, so a database several times larger than the test will hit the timeout. There is no background processing yet.
 * **WP-Cron depends on traffic.** Automatic backups only start when WordPress receives a request or when `wp-cron.php` is called by a system cron job. A quiet site can run a backup late.
-* **Apache dependency.** Directory protection relies on `.htaccess`. On nginx or another server that ignores `.htaccess`, you must add your own rule or move the directory outside the web root with `SALVOCOFRE_BACKUP_DIR`.
+* **Web server rules.** Directory protection relies on `.htaccess` (Apache) and `web.config` (IIS). On nginx or another server that ignores both, you must add your own rule or move the directory outside the web root with `SALVOCOFRE_BACKUP_DIR`; the public access check warns when this is needed. The IIS rule has not been tested on an IIS server.
 * **Multisite.** Not supported. See the FAQ above.
 * **Restore scope.** Only the database is restored. The site files in the archive are not written to the installation. A restore that fails halfway can leave the database partially restored.
 * **Restore input.** Only backups with a non-empty `.zip` archive can be restored from the screen. A `.sql` file on its own cannot be restored there, and extraction needs a temporary directory outside the web root.
@@ -218,9 +228,17 @@ These limits are known and accepted for the current version:
 
 == Roadmap ==
 
-Multisite support, restoring site files, background processing for large sites and dumping database objects such as views and triggers are not part of version 0.2.1. No release date is promised.
+Multisite support, restoring site files, background processing for large sites and dumping database objects such as views and triggers are not part of version 0.2.2. No release date is promised.
 
 == Changelog ==
+
+= 0.2.2 =
+
+* Security hardening: new backup names end with 16 random hexadecimal characters, and the default backup directory is `wp-content/salvocofre-backups-<random>/`. Backups from earlier versions are moved there on update and remain listed if a move fails.
+* Added `web.config` (IIS) and `index.html` to the backup directory, next to `.htaccess` and `index.php`.
+* Added a daily public access check of the backup directory, with a warning that shows the nginx rule for the actual directory.
+* Backup names from requests are validated with a stricter pattern.
+* `SALVOCOFRE_BACKUP_DIR` is now documented as the way to keep backups outside the web root.
 
 = 0.2.1 =
 
@@ -254,6 +272,10 @@ Multisite support, restoring site files, background processing for large sites a
 * Clean uninstall: the retention setting is removed; backup files are kept unless explicitly opted in to deletion.
 
 == Upgrade Notice ==
+
+= 0.2.2 =
+
+Security hardening — update recommended.
 
 = 0.2.1 =
 
